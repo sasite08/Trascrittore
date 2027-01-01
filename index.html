@@ -6,104 +6,108 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <title>Trascrittore</title>
 <style>
-:root{--bg:#f7f6f3;--card:#fff;--ink:#1d1f24;--mut:#6b6f78;--line:#e3e1dc;--acc:#2f4a6d;--on:#fff;color-scheme:light}
-:root[data-theme=dark]{--bg:#111317;--card:#1a1d23;--ink:#e8e6e1;--mut:#9a9ea7;--line:#2c3038;--acc:#8fb0d9;--on:#10151c;color-scheme:dark}
+:root{--bg:#f2f3f7;--card:#fff;--ink:#171a21;--mut:#646a78;--line:#e2e4ec;--acc:#3b52d4;--soft:#eceefc;--on:#fff;color-scheme:light}
+:root[data-theme=dark]{--bg:#0f1115;--card:#191c23;--ink:#eceef3;--mut:#9ba1b0;--line:#2b2f3a;--acc:#93a4ff;--soft:#242a45;--on:#0f1115;color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;font:16px/1.6 -apple-system,system-ui,sans-serif;background:var(--bg);color:var(--ink);display:flex;min-height:100vh}
-nav{width:210px;flex:none;border-right:1px solid var(--line);padding:20px 12px;position:sticky;top:0;height:100vh}
-nav b{display:block;margin:0 10px 16px;font-size:1.15rem}
-nav button{display:block;width:100%;text-align:left;background:none;color:var(--ink);border:0}
-nav button.on{background:var(--card);font-weight:600}
-main{flex:1;min-width:0;padding:24px 24px 100px;max-width:1150px;margin:0 auto}
-section{display:none;animation:in .2s}section.on{display:block}
-@keyframes in{from{opacity:0;transform:translateY(4px)}}
-input,select,textarea,button{font:inherit;font-size:16px;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 12px;max-width:100%}
-button{cursor:pointer}button.p{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:600}button:disabled{opacity:.45}
-label{display:block;font-size:.85rem;color:var(--mut)}label>input:not([type=checkbox]),label>select,label>textarea{display:block;width:100%;color:var(--ink);margin-top:3px}
-h1{font-size:1.5rem;margin:0 0 16px}h3{font-size:1rem;margin:0 0 10px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
-.big{padding:28px;font-size:1.15rem;text-align:left}
-.item{display:flex;justify-content:space-between;gap:10px;cursor:pointer}.mut{color:var(--mut);font-size:.85rem}
+body{margin:0;font:17px/1.55 -apple-system,system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-tap-highlight-color:transparent}
+nav{position:sticky;top:0;z-index:4;display:flex;justify-content:center;gap:6px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:var(--bg);border-bottom:1px solid var(--line)}
+nav button{border:0;background:none;color:var(--mut);border-radius:99px;padding:8px 20px;font-weight:600}
+nav button.on{background:var(--soft);color:var(--acc)}
+main{max-width:760px;margin:0 auto;padding:22px 16px 150px}
+section{display:none}section.on{display:block}
+input,select,textarea,button,.btn{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 16px;min-height:48px;max-width:100%}
+button,.btn,summary{cursor:pointer}
+button.p{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:600}button:disabled{opacity:.45}
+[hidden]{display:none!important}
+label{display:block;font-size:.85rem;color:var(--mut)}label>input:not([type=checkbox]),label>select{display:block;width:100%;color:var(--ink);margin-top:4px}
+input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--acc);margin:0}
+h1{font-size:1.75rem;margin:0 0 16px;letter-spacing:-.02em}h2{font-size:1.05rem;margin:28px 0 10px}h3{font-size:1rem;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin-bottom:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.wide{width:100%;font-size:1.15rem;min-height:56px}
+.btn{display:inline-flex;align-items:center;justify-content:center;font-size:1rem;color:var(--ink);font-weight:600}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}.pick>*{min-height:72px;font-size:1.05rem;font-weight:600;border-radius:20px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer}.mut{color:var(--mut);font-size:.88rem}
+summary{color:var(--acc);font-weight:600;padding:10px 0;list-style:none}summary::-webkit-details-marker{display:none}summary::after{content:' ▾'}
+#opts{margin-top:14px}#opts #title{margin-bottom:0}
 canvas{width:100%;height:80px}
-#bar{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:10px 16px;display:none;z-index:5;white-space:pre-wrap}
+#bar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:736px;margin:0 auto;background:var(--card);border:1px solid var(--line);box-shadow:0 8px 30px #0003;border-radius:18px;padding:14px 18px;display:none;z-index:5;white-space:pre-wrap;font-weight:600}
 progress{width:100%;accent-color:var(--acc)}
-#editor{display:none}#editor.on{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:18px}
-#player{position:sticky;top:0;z-index:3;background:var(--bg);padding:6px 0}
-#player audio{width:100%}#yt{aspect-ratio:16/9;width:100%;max-width:420px}
-.seg{margin:0 0 14px}.seg button{border:0;background:none;color:var(--acc);padding:0 6px 0 0;font-size:.85rem}
-.seg .txt{unicode-bidi:plaintext;outline:none;white-space:pre-wrap;font-size:1.08rem}.txt:focus{background:var(--card)}
-.tr{unicode-bidi:plaintext;color:var(--mut);border-left:3px solid var(--line);padding-left:10px}
-h4{margin:22px 0 8px;unicode-bidi:plaintext}
-#side label{margin-bottom:8px}
-@media(max-width:1000px){#editor.on{grid-template-columns:1fr}}
-@media(max-width:700px){body{display:block}nav{width:auto;height:auto;position:static;display:flex;overflow:auto;padding:8px;border:0}nav b{display:none}nav button{width:auto;white-space:nowrap}main{padding:14px 14px 100px}}
+#editor{display:none}#editor.on{display:block}
+#etitle{width:100%;font-size:1.25rem;font-weight:700;border:0;background:none;padding:4px 0}
+#tools{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+#tools details{display:contents}#tools summary{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:9px 18px}
+#tools details[open] summary{background:var(--soft)}#tools details>div{order:9;width:100%;margin:0}
+#player{position:sticky;top:calc(65px + env(safe-area-inset-top));z-index:3;background:var(--bg);padding:8px 0}
+#player audio{width:100%;display:block}#player iframe,#player #yt{display:block;width:100%;max-width:480px;height:auto;aspect-ratio:16/9;margin:0 auto;border:0;border-radius:14px}
+#preview iframe,#preview #yt{display:block;width:100%;max-width:440px;height:auto;aspect-ratio:16/9;margin:14px auto 0;border:0;border-radius:14px}
+#preview audio{width:100%}
+.seg{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px 18px 14px;margin:0 0 10px}
+.seg button{border:0;background:var(--soft);color:var(--acc);border-radius:99px;padding:3px 12px;min-height:32px;font-size:.85rem;font-weight:600;margin-bottom:6px}
+.seg .txt{unicode-bidi:plaintext;outline:none;white-space:pre-wrap;font-size:1.15rem;line-height:1.65}
+.tr{unicode-bidi:plaintext;color:var(--mut);border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+h4{margin:24px 4px 10px;font-size:1.1rem;unicode-bidi:plaintext}
+@media(max-width:560px){.pick{grid-template-columns:1fr}#player{position:static}}
+@media(orientation:landscape) and (max-height:900px){#player iframe,#player #yt{max-width:360px}}
 #print{display:none}
-@media print{body{display:block;background:#fff;color:#000}nav,main,#bar{display:none!important}#print{display:block}#print p{unicode-bidi:plaintext;white-space:pre-wrap}}
+@media print{body{background:#fff;color:#000}nav,main,#bar{display:none!important}#print{display:block}#print p{unicode-bidi:plaintext;white-space:pre-wrap}}
 </style>
 </head>
 <body>
 <nav>
-<b>Trascrittore</b>
-<button data-v="home">Inizio</button>
-<button data-v="rec">Registra</button>
-<button data-v="link">Da link</button>
+<button data-v="home">＋ Nuova</button>
 <button data-v="lib">Libreria</button>
 <button data-v="set">Impostazioni</button>
 </nav>
 <main>
 <section id="home">
  <h1>Che cosa trascriviamo?</h1>
- <div class="grid" style="margin-bottom:20px">
-  <button class="p big" data-v="rec">● Registra audio<br><small>o carica un file</small></button>
-  <button class="big" data-v="link">↗ Trascrivi da link<br><small>YouTube o audio diretto</small></button>
- </div>
- <h3>Recenti</h3><div id="recent"></div>
-</section>
-
-<section id="rec">
- <h1>Registra o carica</h1>
  <div class="card">
+  <input id="url" type="url" style="width:100%" placeholder="Incolla qui un link YouTube o audio">
+  <button id="check" class="p wide" style="margin-top:10px">Continua</button>
+  <div id="preview"></div>
+  <p class="mut" style="margin:10px 0 0">Per YUTorah, TorahAnytime e podcast serve il link diretto al file, oppure il file scaricato.</p>
+ </div>
+ <div class="pick">
+  <button id="openrec">● Registra</button>
+  <label class="btn">↑ Carica un file<input type="file" id="file" accept="audio/*,video/*" hidden></label>
+ </div>
+ <div class="card" id="rec" hidden>
   <canvas id="wave" width="900" height="80"></canvas>
   <div class="row"><b id="timer">00:00</b>
-   <button class="p" id="rstart">● Registra</button><button id="rpause" disabled>Pausa</button><button id="rstop" disabled>Stop</button>
+   <button class="p" id="rstart">● Avvia</button><button id="rpause" disabled>Pausa</button><button id="rstop" disabled>Stop</button>
   </div>
   <p class="mut">Tieni lo schermo acceso e non cambiare app mentre registri.</p>
-  <label>Oppure carica un file audio o video<input type="file" id="file" accept="audio/*,video/*"></label>
-  <div id="ready" class="mut"></div>
  </div>
-</section>
+ <div id="ready" class="mut"></div>
 
-<section id="link">
- <h1>Trascrivi da link</h1>
- <div class="card">
-  <div class="row"><input id="url" type="url" style="flex:1" placeholder="Link YouTube o link diretto a MP3 / M4A"><button id="check">Anteprima</button></div>
-  <div id="preview"></div>
-  <p class="mut">Le pagine di podcast, YUTorah e TorahAnytime non si possono leggere da qui: usa il link diretto al file audio, oppure scaricalo e caricalo.</p>
- </div>
-</section>
-
-<div id="opts" class="card" style="display:none">
- <h3>Impostazioni della trascrizione</h3>
- <div class="grid">
+ <div id="opts" class="card" style="display:none">
   <label>Titolo<input id="title"></label>
-  <label>Durata in minuti<input id="min" type="number" inputmode="numeric" min="1"></label>
-  <label>Modalità<select id="mode"><option value="pulita">Pulita</option><option value="letterale">Letterale</option><option value="editoriale">Editoriale</option><option value="accademica">Accademica</option></select></label>
-  <label>Lingua principale<select id="lang1"></select></label>
-  <label>Termini ebraici e aramaici<select id="disp"><option value="he">Caratteri ebraici</option><option value="tl">Traslitterati</option><option value="both">Entrambi</option></select></label>
-  <label>Pronuncia del relatore<select id="pron"><option>Non so (riconosci)</option><option>Sefardita</option><option>Ashkenazita</option></select></label>
-  <label>Stile di traslitterazione<select id="style"><option>Sefardita</option><option>Ashkenazita</option></select></label>
-  <label>Traduzione affiancata<select id="trans"></select></label>
+  <label style="margin-top:10px">Durata in minuti<input id="min" type="number" inputmode="numeric" min="1"></label>
+  <details>
+   <summary>Opzioni (restano salvate)</summary>
+   <div class="grid">
+    <label>Modalità<select id="mode"><option value="pulita">Pulita</option><option value="letterale">Letterale</option><option value="editoriale">Editoriale</option><option value="accademica">Accademica</option></select></label>
+    <label>Lingua principale<select id="lang1"></select></label>
+    <label>Termini ebraici e aramaici<select id="disp"><option value="he">Caratteri ebraici</option><option value="tl">Traslitterati</option><option value="both">Entrambi</option></select></label>
+    <label>Pronuncia del relatore<select id="pron"><option>Non so (riconosci)</option><option>Sefardita</option><option>Ashkenazita</option></select></label>
+    <label>Stile di traslitterazione<select id="style"><option>Sefardita</option><option>Ashkenazita</option></select></label>
+    <label>Traduzione affiancata<select id="trans"></select></label>
+   </div>
+   <p class="mut">Lingue secondarie</p>
+   <div class="row" id="lang2" style="gap:16px"></div>
+  </details>
+  <button class="p wide" id="go">Trascrivi tutto</button>
  </div>
- <p class="mut" style="margin-bottom:4px">Lingue secondarie (il riconoscimento automatico e i cambi di lingua sono sempre attivi)</p>
- <div class="row" id="lang2"></div>
- <p><button class="p" id="go">Trascrivi</button></p>
-</div>
+
+ <h2>Recenti</h2><div id="recent"></div>
+</section>
 
 <section id="lib">
  <h1>Libreria</h1>
- <div class="row" style="margin-bottom:12px"><input id="q" type="search" placeholder="Cerca in tutte le trascrizioni" style="flex:1"><select id="fold"></select><label class="row"><input type="checkbox" id="fav"> Preferiti</label></div>
+ <input id="q" type="search" placeholder="Cerca in tutte le trascrizioni" style="width:100%;margin-bottom:10px">
+ <div class="row" style="margin-bottom:14px"><select id="fold" style="flex:1"></select><label class="row"><input type="checkbox" id="fav"> Preferiti</label></div>
  <div id="list"></div>
 </section>
 
@@ -116,36 +120,32 @@ h4{margin:22px 0 8px;unicode-bidi:plaintext}
   <p><button id="theme">Chiaro / scuro</button></p>
  </div>
  <div class="card"><h3>Copia di sicurezza</h3>
-  <p class="mut">La libreria è salvata solo su questo dispositivo. Esportala ogni tanto. La copia contiene i testi, non l'audio.</p>
-  <button id="backup">Esporta libreria</button><label>Importa una copia<input type="file" id="restore" accept=".json"></label>
+  <p class="mut">La libreria è salvata solo su questo dispositivo. La copia contiene i testi, non l'audio.</p>
+  <button id="backup">Esporta libreria</button><label style="margin-top:12px">Importa una copia<input type="file" id="restore" accept=".json"></label>
  </div>
 </section>
 
 <div id="editor">
- <div>
-  <input id="etitle" style="width:100%;font-size:1.3rem;font-weight:600">
-  <div id="player"></div>
-  <div id="doc"></div>
- </div>
- <aside id="side">
-  <div class="card"><h3>Organizza</h3>
-   <label>Cartella (usa / per le sottocartelle)<input id="efolder" placeholder="Gemara/Ketubot"></label>
-   <label>Tag separati da virgola<input id="etags"></label>
-   <button id="efav">☆ Preferito</button> <button id="edel">Elimina</button>
-  </div>
-  <div class="card"><h3>Strumenti AI</h3>
-   <label>Vista dei termini<select id="edisp"><option value="he">Caratteri ebraici</option><option value="tl">Traslitterati</option><option value="both">Entrambi</option></select></label>
-   <label>Traduci in<select id="etrans"></select></label>
-   <button id="dotrans">Traduci</button>
-   <button id="resume" hidden>Riprendi la trascrizione</button>
-  </div>
-  <div class="card"><h3>Esporta</h3>
-   <label class="row"><input type="checkbox" id="xt" checked> Timestamp</label>
-   <label class="row"><input type="checkbox" id="xs"> Interlocutori</label>
-   <label class="row"><input type="checkbox" id="xr" checked> Traduzione</label>
+ <input id="etitle">
+ <div id="tools">
+  <details name="tool"><summary>Esporta</summary><div class="card">
+   <div class="row" style="margin-bottom:12px"><label class="row"><input type="checkbox" id="xt" checked> Timestamp</label><label class="row"><input type="checkbox" id="xs"> Interlocutori</label><label class="row"><input type="checkbox" id="xr" checked> Traduzione</label></div>
    <div class="row"><button data-x="pdf">PDF</button><button data-x="docx">Word</button><button data-x="txt">TXT</button><button data-x="md">Markdown</button><button data-x="srt">SRT</button><button id="copy">Copia</button></div>
-  </div>
- </aside>
+  </div></details>
+  <details name="tool"><summary>Lingua</summary><div class="card">
+   <label>Vista dei termini<select id="edisp"><option value="he">Caratteri ebraici</option><option value="tl">Traslitterati</option><option value="both">Entrambi</option></select></label>
+   <label style="margin:10px 0">Traduci in<select id="etrans"></select></label>
+   <button class="p" id="dotrans">Traduci</button>
+  </div></details>
+  <details name="tool"><summary>Organizza</summary><div class="card">
+   <label>Cartella (usa / per le sottocartelle)<input id="efolder" placeholder="Gemara/Ketubot"></label>
+   <label style="margin:10px 0">Tag separati da virgola<input id="etags"></label>
+   <button id="efav">☆ Preferito</button> <button id="edel">Elimina</button>
+  </div></details>
+ </div>
+ <button id="resume" class="p wide" hidden>Riprendi la trascrizione</button>
+ <div id="player"></div>
+ <div id="doc"></div>
 </div>
 </main>
 <div id="bar" role="status"><span id="msg"></span><progress id="prog" max="1" value="0" hidden></progress></div>
@@ -182,6 +182,7 @@ const save = async it => { if (!items.includes(it)) items.push(it); await put('t
 
 // ---------- navigazione ----------
 function show(v) {
+  document.querySelectorAll('#tools details').forEach(d => d.open = false);
   for (const s of document.querySelectorAll('section')) s.classList.toggle('on', s.id === v);
   for (const b of document.querySelectorAll('nav button')) b.classList.toggle('on', b.dataset.v === v);
   $('editor').classList.toggle('on', v === 'editor');
@@ -239,18 +240,22 @@ async function useBlob(blob, name, min) {
   const u = URL.createObjectURL(blob);
   min = min || await mediaDuration(u); URL.revokeObjectURL(u);
   $('ready').textContent = 'Pronto: ' + name;
-  prepare({ blob, name, title: name.replace(/\.\w+$/,''), min }, 'rec');
+  prepare({ blob, name, title: name.replace(/\.\w+$/,''), min }, 'home');
+  $('opts').scrollIntoView({ behavior:'smooth', block:'nearest' });
 }
 $('file').onchange = () => { const f = $('file').files[0]; if (f) useBlob(f, f.name); };
 
 $('url').oninput = () => { pending = null; $('opts').style.display = 'none'; $('preview').replaceChildren(); };
+$('openrec').onclick = () => $('rec').hidden = !$('rec').hidden;
+$('url').onpaste = () => setTimeout(() => $('check').click(), 50);
 $('check').onclick = async () => {
-  const url = $('url').value.trim(), yt = youtubeId(url), box = $('preview');
+  const url = $('url').value.trim(); if (!url) return;
+  const yt = youtubeId(url), box = $('preview');
   box.replaceChildren(); pending = null; $('opts').style.display = 'none';
   if (yt) {
     const node = el('div'); node.id = 'yt'; const name = el('p', 'Carico l\'anteprima…'); box.append(node, name);
     const src = { yt, url, title: 'Video YouTube', min: 0 };
-    prepare(src, 'link');
+    prepare(src, 'home');
     try {
       const j = await (await fetch('https://noembed.com/embed?url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + yt))).json();
       if (j.title) { src.title = j.title; pending.title = j.title; $('title').value = j.title; }
@@ -265,7 +270,7 @@ $('check').onclick = async () => {
     const a = el('audio'); a.controls = true; a.src = url;
     const title = decodeURIComponent(url.split('?')[0].split('/').pop()), min = await mediaDuration(url);
     box.append(el('p', title + (min ? ' · circa ' + min + ' min' : '')), a);
-    prepare({ url, title, min }, 'link');
+    prepare({ url, title, min }, 'home');
   } else box.append(el('p', 'Questo sembra il link di una pagina, non di un file audio.'));
 };
 
@@ -309,23 +314,40 @@ const key = () => $('key').value.trim();
 const headers = x => Object.assign({ 'x-goog-api-key': key() }, x);
 async function ask(parts, schema) {
   const model = encodeURIComponent($('model').value.trim());
+  const r = await fetch(`${API}/v1beta/models/${model}:generateContent`, {
+    method: 'POST', headers: headers({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: 'application/json', responseSchema: schema } })
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const daily = r.status === 429 && /per ?day/i.test(JSON.stringify(j));
+    throw Object.assign(new Error(daily ? 'Hai finito il limite gratuito di oggi. Riprendi domani.' : `${r.status}: ${j.error?.message || 'errore'}`),
+      { retry: !daily && (r.status === 429 || r.status >= 500) });
+  }
+  const c = j.candidates?.[0];
+  const text = (c?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
+  if (c?.finishReason === 'MAX_TOKENS') throw Object.assign(new Error('Risposta troncata'), { cut: true });
+  try { return JSON.parse(text); } catch (e) { throw Object.assign(new Error('Risposta non leggibile (' + (c?.finishReason || j.promptFeedback?.blockReason || '?') + ')'), { cut: true }); }
+}
+// riprova da sola: limiti al minuto, server occupato, rete caduta o schermo spento
+const visible = () => new Promise(res => { if (!document.hidden) return res(); const f = () => { if (!document.hidden) { document.removeEventListener('visibilitychange', f); res(); } }; document.addEventListener('visibilitychange', f); });
+async function retry(fn, label) {
   for (let n = 1; ; n++) {
-    const r = await fetch(`${API}/v1beta/models/${model}:generateContent`, {
-      method: 'POST', headers: headers({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: 'application/json', responseSchema: schema } })
-    });
-    if ((r.status === 429 || r.status >= 500) && n < 4) {
-      const m = $('msg').textContent; $('msg').textContent = m + '\nLimite o server occupato: riprovo tra un minuto…';
-      await sleep(65000); $('msg').textContent = m; continue;
+    await visible();
+    try { return await fn(); }
+    catch (e) {
+      if (!(e.retry || e.cut || e instanceof TypeError) || n >= 8) throw e;
+      const wait = Math.min(n*20, 90);
+      status(`${label}\nPausa di ${wait} secondi, poi riprovo da sola. Non toccare nulla.`);
+      await sleep(wait*1000);
+      status(label);
     }
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(`${r.status}: ${j.error?.message || 'errore'}`);
-    const c = j.candidates?.[0];
-    const text = (c?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
-    if (c?.finishReason === 'MAX_TOKENS') throw Object.assign(new Error('Risposta troncata'), { cut: true });
-    try { return JSON.parse(text); } catch (e) { throw Object.assign(new Error('Risposta non leggibile (' + (c?.finishReason || j.promptFeedback?.blockReason || '?') + ')'), { cut: true }); }
   }
 }
+let lock = null;
+async function awake() { if (busy && !document.hidden) lock = await navigator.wakeLock?.request('screen').catch(() => null); }
+document.addEventListener('visibilitychange', awake);
+const syncResume = () => { $('resume').hidden = !cur || busy || cur.done >= cur.min*60; };
 const S = { type: 'STRING' };
 const arr = (props, req) => ({ type: 'ARRAY', items: { type: 'OBJECT', properties: props, required: req } });
 
@@ -379,27 +401,33 @@ async function block(it, source, from, to, depth = 0) {
 }
 async function run(it) {
   if (busy) return status('C\'è già un lavoro in corso.');
-  busy = true; $('go').disabled = true;
+  busy = true; $('go').disabled = true; syncResume(); awake();
+  let clockId;
   try {
+    it.running = true; await save(it);
     let source = null;
     if (!it.yt) {
       const blob = await get('a', it.id);
-      if (blob) source = await upload(blob, it.name);
+      if (blob) source = await retry(() => upload(blob, it.name), 'Carico il file…');
       else if (it.url) source = { file_uri: it.url, mime_type: /\.m4a/i.test(it.url) ? 'audio/mp4' : /\.wav/i.test(it.url) ? 'audio/wav' : /\.ogg/i.test(it.url) ? 'audio/ogg' : 'audio/mpeg' };
       else throw new Error('Audio non più disponibile');
     }
     const end = it.min*60;
     while (it.done < end) {
       const to = Math.min(it.done + 600, end), n = Math.floor(it.done/600) + 1, tot = Math.ceil(end/600);
-      status(`Trascrivo il blocco ${n} di ${tot}…`, it.done/end);
-      it.segs.push(...await block(it, source, it.done, to));
+      const label = `Parte ${n} di ${tot} · va avanti da sola`, t0 = Date.now();
+      status(label, it.done/end);
+      clearInterval(clockId);
+      clockId = setInterval(() => { if ($('msg').textContent.startsWith(label) && !$('msg').textContent.includes('Pausa')) $('msg').textContent = label + ' · ' + clock((Date.now()-t0)/1000); }, 1000);
+      it.segs.push(...await retry(() => block(it, source, it.done, to), label));
       it.done = to; await save(it);
       if (cur === it) renderDoc();
     }
-    status('Fatto. Controlla i [?], i nomi e le citazioni.', 1);
-  } catch (e) { status('Errore. ' + e.message + '\nLa parte già fatta è salvata: puoi riprendere. (Tocca per chiudere)'); }
-  busy = false; $('go').disabled = false;
-  if (cur === it) $('resume').hidden = it.done >= it.min*60;
+    clearInterval(clockId);
+    status('Trascrizione completa. Controlla i [?], i nomi e le citazioni. (Tocca per chiudere)', 1);
+  } catch (e) { clearInterval(clockId); status('Mi sono fermato. ' + e.message + '\nLa parte già fatta è salvata. (Tocca per chiudere)'); }
+  it.running = false; await save(it);
+  busy = false; $('go').disabled = false; lock?.release().catch(() => {}); syncResume();
 }
 $('go').onclick = async () => {
   if (busy) return status('C\'è già un lavoro in corso.');
@@ -432,7 +460,7 @@ async function openItem(it) {
   show('editor'); cur = it;
   $('etitle').value = it.title; $('efolder').value = it.folder; $('etags').value = it.tags.join(', ');
   $('edisp').value = it.disp; $('efav').textContent = it.fav ? '★ Preferito' : '☆ Preferito';
-  $('resume').hidden = busy || it.done >= it.min*60;
+  syncResume();
   renderDoc(); seek = () => {};
   const box = $('player'); box.replaceChildren();
   if (it.yt) {
@@ -470,7 +498,7 @@ $('edel').onclick = async () => {
   if (!confirm('Eliminare questa trascrizione e il suo audio?')) return;
   await del('t', cur.id); await del('a', cur.id); items = items.filter(i => i !== cur); show('lib');
 };
-$('resume').onclick = () => { if (!key()) return status('Manca la chiave Gemini.'); $('resume').hidden = true; run(cur); };
+$('resume').onclick = () => { if (!key()) return status('Manca la chiave Gemini.'); run(cur); };
 $('dotrans').onclick = async () => {
   const it = cur, lang = $('etrans').value;
   if (busy) return status('C\'è già un lavoro in corso.');
@@ -480,7 +508,7 @@ $('dotrans').onclick = async () => {
     for (let i = 0; i < it.segs.length; i += 40) {
       status('Traduco…', i/it.segs.length);
       const part = it.segs.slice(i, i+40).map((s,n) => ({ n: String(n), text: render(s.text,'he') }));
-      const out = await ask([{ text: `Traduci integralmente ogni elemento in ${lang}, senza riassumere. Mantieni n e i segni [?].\n${JSON.stringify(part)}` }], arr({ n:S, tr:S }, ['n','tr']));
+      const out = await retry(() => ask([{ text: `Traduci integralmente ogni elemento in ${lang}, senza riassumere. Mantieni n e i segni [?].\n${JSON.stringify(part)}` }], arr({ n:S, tr:S }, ['n','tr'])), 'Traduco…');
       for (const o of out) if (it.segs[i + +o.n]) it.segs[i + +o.n].tr = o.tr;
       await save(it); if (cur === it) renderDoc();
     }
@@ -587,6 +615,8 @@ openDB().then(async d => {
   if (db) items = await tx('t','readonly',o => o.getAll());
   navigator.storage?.persist?.();
   show('home');
+  const left = items.find(i => i.running && i.done < i.min*60);
+  if (left && key()) { openItem(left); run(left); }
   if (!db) status('Questo browser non permette di salvare: la libreria sparirà alla chiusura.');
 });
 </script>
