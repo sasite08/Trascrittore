@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Trascrittore</title>
+<style>
+:root{--bg:#f2f3f7;--card:#fff;--ink:#171a21;--mut:#646a78;--line:#e2e4ec;--acc:#3b52d4;--soft:#eceefc;--on:#fff;color-scheme:light}
+:root[data-theme=dark]{--bg:#0f1115;--card:#191c23;--ink:#eceef3;--mut:#9ba1b0;--line:#2b2f3a;--acc:#93a4ff;--soft:#242a45;--on:#0f1115;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;font:17px/1.55 -apple-system,system-ui,sans-serif;background:var(--bg);color:var(--ink);-webkit-tap-highlight-color:transparent}
+nav{position:sticky;top:0;z-index:4;display:flex;justify-content:center;gap:6px;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;background:var(--bg);border-bottom:1px solid var(--line)}
+nav button{border:0;background:none;color:var(--mut);border-radius:99px;padding:8px 20px;font-weight:600}
+nav button.on{background:var(--soft);color:var(--acc)}
+main{max-width:760px;margin:0 auto;padding:22px 16px 150px}
+section{display:none}section.on{display:block}
+input,select,textarea,button,.btn{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 16px;min-height:48px;max-width:100%}
+button,.btn,summary{cursor:pointer}
+button.p{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:600}button:disabled{opacity:.45}
+[hidden]{display:none!important}
+label{display:block;font-size:.85rem;color:var(--mut)}label>input:not([type=checkbox]),label>select{display:block;width:100%;color:var(--ink);margin-top:4px}
+input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--acc);margin:0}
+h1{font-size:1.75rem;margin:0 0 16px;letter-spacing:-.02em}h2{font-size:1.05rem;margin:28px 0 10px}h3{font-size:1rem;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin-bottom:14px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.wide{width:100%;font-size:1.15rem;min-height:56px}
+.btn{display:inline-flex;align-items:center;justify-content:center;font-size:1rem;color:var(--ink);font-weight:600}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px}.pick>*{min-height:72px;font-size:1.05rem;font-weight:600;border-radius:20px}
+.item{display:flex;justify-content:space-between;align-items:center;gap:10px;cursor:pointer}.mut{color:var(--mut);font-size:.88rem}
+summary{color:var(--acc);font-weight:600;padding:10px 0;list-style:none}summary::-webkit-details-marker{display:none}summary::after{content:' ▾'}
+#opts{margin-top:14px}#opts #title{margin-bottom:0}
+canvas{width:100%;height:80px}
+#bar{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:736px;margin:0 auto;background:var(--card);border:1px solid var(--line);box-shadow:0 8px 30px #0003;border-radius:18px;padding:14px 18px;display:none;z-index:5;white-space:pre-wrap;font-weight:600}
+progress{width:100%;accent-color:var(--acc)}
+#editor{display:none}#editor.on{display:block}
+#etitle{width:100%;font-size:1.25rem;font-weight:700;border:0;background:none;padding:4px 0}
+#tools{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+#tools details{display:contents}#tools summary{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:9px 18px}
+#tools details[open] summary{background:var(--soft)}#tools details>div{order:9;width:100%;margin:0}
+#player{position:sticky;top:calc(65px + env(safe-area-inset-top));z-index:3;background:var(--bg);padding:8px 0}
+#player audio{width:100%;display:block}#player iframe,#player #yt{display:block;width:100%;max-width:480px;height:auto;aspect-ratio:16/9;margin:0 auto;border:0;border-radius:14px}
+#preview iframe,#preview #yt{display:block;width:100%;max-width:440px;height:auto;aspect-ratio:16/9;margin:14px auto 0;border:0;border-radius:14px}
+#preview audio{width:100%}
+.seg{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:10px 18px 14px;margin:0 0 10px}
+.seg button{border:0;background:var(--soft);color:var(--acc);border-radius:99px;padding:3px 12px;min-height:32px;font-size:.85rem;font-weight:600;margin-bottom:6px}
+.seg .txt{unicode-bidi:plaintext;outline:none;white-space:pre-wrap;font-size:1.15rem;line-height:1.65}
+.tr{unicode-bidi:plaintext;color:var(--mut);border-top:1px solid var(--line);margin-top:10px;padding-top:10px}
+h4{margin:24px 4px 10px;font-size:1.1rem;unicode-bidi:plaintext}
+@media(max-width:560px){.pick{grid-template-columns:1fr}#player{position:static}}
+@media(orientation:landscape) and (max-height:900px){#player iframe,#player #yt{max-width:360px}}
+#print{display:none}
+@media print{body{background:#fff;color:#000}nav,main,#bar{display:none!important}#print{display:block}#print p{unicode-bidi:plaintext;white-space:pre-wrap}}
+</style>
+</head>
+<body>
+<nav>
+<button data-v="home">＋ Nuova</button>
+<button data-v="lib">Libreria</button>
+<button data-v="set">Impostazioni</button>
+</nav>
+<main>
+<section id="home">
+ <h1>Che cosa trascriviamo?</h1>
+ <div class="card">
+  <input id="url" type="url" style="width:100%" placeholder="Incolla qui un link YouTube o audio">
+  <button id="check" class="p wide" style="margin-top:10px">Continua</button>
+  <div id="preview"></div>
+  <p class="mut" style="margin:10px 0 0">Per YUTorah, TorahAnytime e podcast serve il link diretto al file, oppure il file scaricato.</p>
+ </div>
+ <div class="pick">
+  <button id="openrec">● Registra</button>
+  <label class="btn">↑ Carica un file<input type="file" id="file" accept="audio/*,video/*" hidden></label>
+ </div>
+ <div class="card" id="rec" hidden>
+  <canvas id="wave" width="900" height="80"></canvas>
+  <div class="row"><b id="timer">00:00</b>
+   <button class="p" id="rstart">● Avvia</button><button id="rpause" disabled>Pausa</button><button id="rstop" disabled>Stop</button>
+  </div>
+  <p class="mut">Tieni lo schermo acceso e non cambiare app mentre registri.</p>
+ </div>
+ <div id="ready" class="mut"></div>
+
+ <div id="opts" class="card" style="display:none">
+  <label>Titolo<input id="title"></label>
+  <label style="margin-top:10px">Durata in minuti<input id="min" type="number" inputmode="numeric" min="1"></label>
+  <details>
+   <summary>Opzioni (restano salvate)</summary>
+   <div class="grid">
+    <label>Modalità<select id="mode"><option value="pulita">Pulita</option><option value="letterale">Letterale</option><option value="editoriale">Editoriale</option><option value="accademica">Accademica</option></select></label>
+    <label>Lingua principale<select id="lang1"></select></label>
+    <label>Termini ebraici e aramaici<select id="disp"><option value="he">Caratteri ebraici</option><option value="tl">Traslitterati</option><option value="both">Entrambi</option></select></label>
+    <label>Pronuncia del relatore<select id="pron"><option>Non so (riconosci)</option><option>Sefardita</option><option>Ashkenazita</option></select></label>
+    <label>Stile di traslitterazione<select id="style"><option>Sefardita</option><option>Ashkenazita</option></select></label>
+    <label>Traduzione affiancata<select id="trans"></select></label>
+   </div>
+   <p class="mut">Lingue secondarie</p>
+   <div class="row" id="lang2" style="gap:16px"></div>
+  </details>
+  <button class="p wide" id="go">Trascrivi tutto</button>
+ </div>
+
+ <h2>Recenti</h2><div id="recent"></div>
+</section>
+
+<section id="lib">
+ <h1>Libreria</h1>
+ <input id="q" type="search" placeholder="Cerca in tutte le trascrizioni" style="width:100%;margin-bottom:10px">
+ <div class="row" style="margin-bottom:14px"><select id="fold" style="flex:1"></select><label class="row"><input type="checkbox" id="fav"> Preferiti</label></div>
+ <div id="list"></div>
+</section>
+
+<section id="set">
+ <h1>Impostazioni</h1>
+ <div class="card">
+  <label>Chiave API Gemini<input id="key" type="password" autocomplete="off"></label>
+  <p class="mut">Creala su <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a> senza attivare la fatturazione. Resta in questo browser.</p>
+  <label>Modello<input id="model" value="gemini-3.8-flash"></label>
+  <p><button id="theme">Chiaro / scuro</button></p>
+ </div>
+ <div class="card"><h3>Copia di sicurezza</h3>
+  <p class="mut">La libreria è salvata solo su questo dispositivo. La copia contiene i testi, non l'audio.</p>
+  <button id="backup">Esporta libreria</button><label style="margin-top:12px">Importa una copia<input type="file" id="restore" accept=".json"></label>
+ </div>
+</section>
+
+<div id="editor">
+ <input id="etitle">
+ <div id="tools">
+  <details name="tool"><summary>Esporta</summary><div class="card">
+   <div class="row" style="margin-bottom:12px"><label class="row"><input type="checkbox" id="xt" checked> Timestamp</label><label class="row"><input type="checkbox" id="xs"> Interlocutori</label><label class="row"><input type="checkbox" id="xr" checked> Traduzione</label></div>
+   <div class="row"><button data-x="pdf">PDF</button><button data-x="docx">Word</button><button data-x="txt">TXT</button><button data-x="md">Markdown</button><button data-x="srt">SRT</button><button id="copy">Copia</button></div>
+  </div></details>
+  <details name="tool"><summary>Lingua</summary><div class="card">
+   <label>Vista dei termini<select id="edisp"><option value="he">Caratteri ebraici</option><option value="tl">Traslitterati</option><option value="both">Entrambi</option></select></label>
+   <label style="margin:10px 0">Traduci in<select id="etrans"></select></label>
+   <button class="p" id="dotrans">Traduci</button>
+  </div></details>
+  <details name="tool"><summary>Organizza</summary><div class="card">
+   <label>Cartella (usa / per le sottocartelle)<input id="efolder" placeholder="Gemara/Ketubot"></label>
+   <label style="margin:10px 0">Tag separati da virgola<input id="etags"></label>
+   <button id="efav">☆ Preferito</button> <button id="edel">Elimina</button>
+  </div></details>
+ </div>
+ <button id="resume" class="p wide" hidden>Riprendi la trascrizione</button>
+ <div id="player"></div>
+ <div id="doc"></div>
+</div>
+</main>
+<div id="bar" role="status"><span id="msg"></span><progress id="prog" max="1" value="0" hidden></progress></div>
+<div id="print"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const API = 'https://generativelanguage.googleapis.com';
+const LANGS = ['Italiano','Inglese','Ebraico moderno','Ebraico rabbinico','Aramaico','Yiddish','Francese','Spagnolo'];
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const clock = s => { s = Math.floor(s); const h = Math.floor(s/3600); return (h ? h+':' : '') + String(Math.floor(s/60)%60).padStart(2,'0') + ':' + String(s%60).padStart(2,'0'); };
+const secs = t => String(t||'0').split(':').reduce((a,b) => a*60 + (parseFloat(b)||0), 0);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+const pref = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} };
+
+// ---------- archivio ----------
+let db, items = [], cur = null, pending = null, busy = false;
+const mem = { t: new Map(), a: new Map() };
+const openDB = () => new Promise(res => {
+  try {
+    const r = indexedDB.open('trascrittore', 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore('t'); r.result.createObjectStore('a'); };
+    r.onsuccess = () => res(r.result); r.onerror = () => res(null);
+  } catch (e) { res(null); }
+});
+const tx = (store, mode, fn) => new Promise((res, rej) => {
+  const t = db.transaction(store, mode), q = fn(t.objectStore(store));
+  t.oncomplete = () => res(q.result); t.onerror = () => rej(t.error);
+});
+const put = (s, k, v) => db ? tx(s,'readwrite',o => o.put(v,k)) : mem[s].set(k,v);
+const get = (s, k) => db ? tx(s,'readonly',o => o.get(k)) : mem[s].get(k);
+const del = (s, k) => db ? tx(s,'readwrite',o => o.delete(k)) : mem[s].delete(k);
+const save = async it => { if (!items.includes(it)) items.push(it); await put('t', it.id, it); };
+
+// ---------- navigazione ----------
+function show(v) {
+  document.querySelectorAll('#tools details').forEach(d => d.open = false);
+  for (const s of document.querySelectorAll('section')) s.classList.toggle('on', s.id === v);
+  for (const b of document.querySelectorAll('nav button')) b.classList.toggle('on', b.dataset.v === v);
+  $('editor').classList.toggle('on', v === 'editor');
+  if (v !== 'editor') { $('player').replaceChildren(); cur = null; }
+  $('opts').style.display = pending && pending.view === v ? 'block' : 'none';
+  if (v === 'home' || v === 'lib') renderLists();
+}
+document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => show(b.dataset.v));
+function status(text, value) {
+  $('bar').style.display = text ? 'block' : 'none'; $('msg').textContent = text || '';
+  $('prog').hidden = value === undefined; if (value !== undefined) $('prog').value = value;
+}
+$('bar').onclick = () => { if (!busy) status(''); };
+
+// ---------- impostazioni ----------
+for (const l of LANGS) {
+  $('lang1').append(new Option(l));
+  const lab = el('label', null, 'row'), c = el('input'); c.type = 'checkbox'; c.value = l;
+  c.checked = ['Ebraico moderno','Ebraico rabbinico','Aramaico','Inglese'].includes(l);
+  lab.append(c, ' ' + l); $('lang2').append(lab);
+}
+$('lang1').add(new Option('Automatica'), 0); $('lang1').value = 'Automatica';
+for (const id of ['trans','etrans']) { if (id === 'trans') $(id).append(new Option('Nessuna','')); for (const l of ['Italiano','Inglese','Ebraico moderno']) $(id).append(new Option(l)); }
+$('key').value = pref('gkey') || ''; $('key').onchange = () => pref('gkey', $('key').value.trim());
+$('model').value = pref('gmodel') || $('model').value; $('model').onchange = () => pref('gmodel', $('model').value.trim());
+for (const id of ['mode','disp','pron','style','lang1']) { const v = pref('o_'+id); if (v) $(id).value = v; $(id).onchange = () => pref('o_'+id, $(id).value); }
+const setTheme = t => document.documentElement.dataset.theme = t;
+setTheme(pref('theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+$('theme').onclick = () => { const t = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'; setTheme(t); pref('theme', t); };
+
+// ---------- sorgenti ----------
+const youtubeId = u => (u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/|embed\/))([\w-]{11})/) || [])[1];
+let ytReady;
+function ytPlayer(node, id) {
+  ytReady = ytReady || new Promise((res, rej) => {
+    if (window.YT?.Player) return res();
+    window.onYouTubeIframeAPIReady = res;
+    const s = el('script'); s.src = 'https://www.youtube.com/iframe_api'; s.onerror = () => { ytReady = null; rej(); };
+    document.head.append(s);
+  });
+  return ytReady.then(() => new Promise(res => { const p = new YT.Player(node, { videoId: id, playerVars: { playsinline: 1 }, events: { onReady: () => res(p) } }); }));
+}
+function mediaDuration(src) {
+  return new Promise(res => {
+    const a = el('video'); a.preload = 'metadata';
+    const done = v => res(Number.isFinite(v) && v > 0 ? Math.ceil(v/60) : 0);
+    a.onloadedmetadata = () => done(a.duration); a.onerror = () => done(0); setTimeout(() => done(0), 8000); a.src = src;
+  });
+}
+function prepare(src, view) {
+  pending = { ...src, view }; $('title').value = src.title || ''; $('min').value = src.min || '';
+  $('opts').style.display = 'block';
+}
+async function useBlob(blob, name, min) {
+  const u = URL.createObjectURL(blob);
+  min = min || await mediaDuration(u); URL.revokeObjectURL(u);
+  $('ready').textContent = 'Pronto: ' + name;
+  prepare({ blob, name, title: name.replace(/\.\w+$/,''), min }, 'home');
+  $('opts').scrollIntoView({ behavior:'smooth', block:'nearest' });
+}
+$('file').onchange = () => { const f = $('file').files[0]; if (f) useBlob(f, f.name); };
+
+$('url').oninput = () => { pending = null; $('opts').style.display = 'none'; $('preview').replaceChildren(); };
+$('openrec').onclick = () => $('rec').hidden = !$('rec').hidden;
+$('url').onpaste = () => setTimeout(() => $('check').click(), 50);
+$('check').onclick = async () => {
+  const url = $('url').value.trim(); if (!url) return;
+  const yt = youtubeId(url), box = $('preview');
+  box.replaceChildren(); pending = null; $('opts').style.display = 'none';
+  if (yt) {
+    const node = el('div'); node.id = 'yt'; const name = el('p', 'Carico l\'anteprima…'); box.append(node, name);
+    const src = { yt, url, title: 'Video YouTube', min: 0 };
+    prepare(src, 'home');
+    try {
+      const j = await (await fetch('https://noembed.com/embed?url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + yt))).json();
+      if (j.title) { src.title = j.title; pending.title = j.title; $('title').value = j.title; }
+    } catch (e) {}
+    name.textContent = src.title;
+    try {
+      const p = await ytPlayer(node, yt), s = p.getDuration();
+      if (s) { $('min').value = Math.ceil(s/60); name.textContent = src.title + ' · ' + clock(s); }
+    } catch (e) {}
+    if (!$('min').value) name.textContent += ' · scrivi la durata in minuti qui sotto';
+  } else if (/^https:\/\/\S+\.(mp3|m4a|wav|ogg)(\?\S*)?$/i.test(url)) {
+    const a = el('audio'); a.controls = true; a.src = url;
+    const title = decodeURIComponent(url.split('?')[0].split('/').pop()), min = await mediaDuration(url);
+    box.append(el('p', title + (min ? ' · circa ' + min + ' min' : '')), a);
+    prepare({ url, title, min }, 'home');
+  } else box.append(el('p', 'Questo sembra il link di una pagina, non di un file audio.'));
+};
+
+// ---------- registrazione ----------
+let recorder, raf, ticker, elapsed = 0, since = 0, wake, audioCtx;
+const recTime = () => elapsed + (since ? Date.now() - since : 0);
+$('rstart').onclick = async () => {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const chunks = []; recorder = new MediaRecorder(stream);
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)(); audioCtx.resume();
+    const an = audioCtx.createAnalyser(); an.fftSize = 1024; audioCtx.createMediaStreamSource(stream).connect(an);
+    const data = new Uint8Array(an.fftSize), g = $('wave').getContext('2d');
+    const draw = () => {
+      raf = requestAnimationFrame(draw); an.getByteTimeDomainData(data);
+      g.clearRect(0,0,900,80); g.strokeStyle = getComputedStyle(document.body).getPropertyValue('--acc'); g.lineWidth = 2; g.beginPath();
+      data.forEach((v,i) => g.lineTo(i*900/data.length, v*80/256)); g.stroke();
+    };
+    recorder.ondataavailable = e => chunks.push(e.data);
+    recorder.onstop = () => {
+      cancelAnimationFrame(raf); clearInterval(ticker); audioCtx.close(); stream.getTracks().forEach(t => t.stop()); wake?.release().catch(()=>{});
+      const type = recorder.mimeType.split(';')[0] || 'audio/mp4';
+      const name = 'Registrazione ' + new Date().toLocaleString('it-IT').replace(/[\/:,]/g,'-') + (type.includes('webm') ? '.webm' : '.m4a');
+      $('rstart').disabled = false; $('rpause').disabled = $('rstop').disabled = true; $('rpause').textContent = 'Pausa';
+      useBlob(new Blob(chunks, { type }), name, Math.max(1, Math.ceil(elapsed/60000)));
+    };
+    recorder.start(1000); elapsed = 0; since = Date.now(); draw();
+    ticker = setInterval(() => $('timer').textContent = clock(recTime()/1000), 250);
+    $('rstart').disabled = true; $('rpause').disabled = $('rstop').disabled = false;
+    wake = await navigator.wakeLock?.request('screen').catch(() => null);
+  } catch (e) { status('Microfono non disponibile: ' + e.message); }
+};
+$('rpause').onclick = () => {
+  if (recorder.state === 'recording') { recorder.pause(); elapsed = recTime(); since = 0; $('rpause').textContent = 'Riprendi'; }
+  else { recorder.resume(); since = Date.now(); $('rpause').textContent = 'Pausa'; }
+};
+$('rstop').onclick = () => { elapsed = recTime(); since = 0; recorder.stop(); };
+
+// ---------- Gemini ----------
+const key = () => $('key').value.trim();
+const headers = x => Object.assign({ 'x-goog-api-key': key() }, x);
+async function ask(parts, schema) {
+  const model = encodeURIComponent($('model').value.trim());
+  const r = await fetch(`${API}/v1beta/models/${model}:generateContent`, {
+    method: 'POST', headers: headers({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ contents: [{ parts }], generationConfig: { responseMimeType: 'application/json', responseSchema: schema } })
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    const daily = r.status === 429 && /per ?day/i.test(JSON.stringify(j));
+    throw Object.assign(new Error(daily ? 'Hai finito il limite gratuito di oggi. Riprendi domani.' : `${r.status}: ${j.error?.message || 'errore'}`),
+      { retry: !daily && (r.status === 429 || r.status >= 500) });
+  }
+  const c = j.candidates?.[0];
+  const text = (c?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
+  if (c?.finishReason === 'MAX_TOKENS') throw Object.assign(new Error('Risposta troncata'), { cut: true });
+  try { return JSON.parse(text); } catch (e) { throw Object.assign(new Error('Risposta non leggibile (' + (c?.finishReason || j.promptFeedback?.blockReason || '?') + ')'), { cut: true }); }
+}
+// riprova da sola: limiti al minuto, server occupato, rete caduta o schermo spento
+const visible = () => new Promise(res => { if (!document.hidden) return res(); const f = () => { if (!document.hidden) { document.removeEventListener('visibilitychange', f); res(); } }; document.addEventListener('visibilitychange', f); });
+async function retry(fn, label) {
+  for (let n = 1; ; n++) {
+    await visible();
+    try { return await fn(); }
+    catch (e) {
+      if (!(e.retry || e.cut || e instanceof TypeError) || n >= 8) throw e;
+      const wait = Math.min(n*20, 90);
+      status(`${label}\nPausa di ${wait} secondi, poi riprovo da sola. Non toccare nulla.`);
+      await sleep(wait*1000);
+      status(label);
+    }
+  }
+}
+let lock = null;
+async function awake() { if (busy && !document.hidden) lock = await navigator.wakeLock?.request('screen').catch(() => null); }
+document.addEventListener('visibilitychange', awake);
+const syncResume = () => { $('resume').hidden = !cur || busy || cur.done >= cur.min*60; };
+const S = { type: 'STRING' };
+const arr = (props, req) => ({ type: 'ARRAY', items: { type: 'OBJECT', properties: props, required: req } });
+
+function mimeOf(blob, name) {
+  const ext = name.split('.').pop().toLowerCase();
+  return { mp3:'audio/mpeg', m4a:'audio/mp4', wav:'audio/wav', aac:'audio/aac', ogg:'audio/ogg', flac:'audio/flac', mp4:'video/mp4', mov:'video/mov', webm: blob.type.startsWith('audio') ? 'audio/webm' : 'video/webm' }[ext] || blob.type || 'audio/mp4';
+}
+async function upload(blob, name) {
+  const mime = mimeOf(blob, name); status('Carico il file…', 0);
+  const start = await fetch(`${API}/upload/v1beta/files`, { method: 'POST', headers: headers({
+    'X-Goog-Upload-Protocol':'resumable', 'X-Goog-Upload-Command':'start', 'X-Goog-Upload-Header-Content-Length': blob.size,
+    'X-Goog-Upload-Header-Content-Type': mime, 'Content-Type':'application/json' }), body: JSON.stringify({ file: { display_name: 'audio' } }) });
+  const url = start.headers.get('x-goog-upload-url');
+  if (!url) throw new Error('Caricamento rifiutato (' + start.status + '). Controlla la chiave.');
+  let file = (await (await fetch(url, { method:'POST', headers: { 'X-Goog-Upload-Offset':'0', 'X-Goog-Upload-Command':'upload, finalize' }, body: blob })).json()).file;
+  if (!file) throw new Error('Caricamento fallito');
+  while (file.state === 'PROCESSING') { status('Google sta elaborando il file…', 0); await sleep(4000); file = await (await fetch(`${API}/v1beta/${file.name}`, { headers: headers() })).json(); }
+  if (file.state === 'FAILED') throw new Error('Formato non leggibile');
+  return { file_uri: file.uri, mime_type: mime };
+}
+
+const MODES = {
+  letterale: 'Trascrizione LETTERALE: conserva ripetizioni, esitazioni, intercalari e frasi interrotte.',
+  pulita: 'Trascrizione PULITA: elimina intercalari e ripetizioni inutili senza cambiare il significato.',
+  editoriale: 'Trascrizione EDITORIALE: organizza in paragrafi leggibili, con punteggiatura curata, mantenendo fedelmente il contenuto.',
+  accademica: 'Trascrizione ACCADEMICA: fedele al discorso; in "section" dai un breve titolo quando inizia un nuovo argomento, definizione, argomentazione o fonte.'
+};
+function prompt(o, from, to, clip) {
+  return `${clip ? '' : `Trascrivi SOLO il tratto dal secondo ${from} al secondo ${to} dell'audio. `}${MODES[o.mode]}
+Non riassumere. Non completare citazioni a memoria e non aggiungere fonti che non senti. Dove non capisci scrivi [?].
+Lingua principale: ${o.lang1}. Altre lingue possibili: ${o.langs.join(', ') || 'da riconoscere'}. Riconosci i cambi di lingua anche dentro la stessa frase.
+Riconosci abbreviazioni rabbiniche, nomi di rabbini, masechtot, riferimenti e terminologia talmudica anche con accenti diversi. Pronuncia del relatore: ${o.pron}.
+Ogni parola o espressione ebraica o aramaica (e yiddish) inserita in un discorso in altra lingua, e anche i passaggi interamente in ebraico o aramaico, va scritta così: {{testo in caratteri ebraici|traslitterazione ${o.style}}}. Non usare questo formato per altro.
+Dividi in segmenti brevi (1-4 frasi). "t" è l'inizio del segmento in formato MM:SS contato dall'inizio dell'intera registrazione. "speaker" è "Relatore 1", "Relatore 2" ecc.${o.trans ? ` In "tr" metti la traduzione integrale del segmento in ${o.trans}.` : ''}`;
+}
+async function block(it, source, from, to, depth = 0) {
+  const o = it.opts;
+  const media = it.yt
+    ? { file_data: { file_uri: 'https://www.youtube.com/watch?v=' + it.yt }, video_metadata: { start_offset: from+'s', end_offset: to+'s' } }
+    : { file_data: source };
+  try {
+    const out = await ask([media, { text: prompt(o, from, to, !!it.yt) }], arr({ t:S, speaker:S, section:S, text:S, tr:S }, ['t','text']));
+    // se i tempi ripartono da zero nel blocco, li rendo assoluti
+    const rel = from > 0 && out.every(s => secs(s.t) < from);
+    return out.map(s => ({ t: secs(s.t) + (rel ? from : 0), speaker: s.speaker || '', section: s.section || '', text: s.text, tr: s.tr || '' }));
+  } catch (e) {
+    if (!e.cut || depth >= 2) throw e;
+    const mid = Math.floor((from+to)/2);
+    return [...await block(it, source, from, mid, depth+1), ...await block(it, source, mid, to, depth+1)];
+  }
+}
+async function run(it) {
+  if (busy) return status('C\'è già un lavoro in corso.');
+  busy = true; $('go').disabled = true; syncResume(); awake();
+  let clockId;
+  try {
+    it.running = true; await save(it);
+    let source = null;
+    if (!it.yt) {
+      const blob = await get('a', it.id);
+      if (blob) source = await retry(() => upload(blob, it.name), 'Carico il file…');
+      else if (it.url) source = { file_uri: it.url, mime_type: /\.m4a/i.test(it.url) ? 'audio/mp4' : /\.wav/i.test(it.url) ? 'audio/wav' : /\.ogg/i.test(it.url) ? 'audio/ogg' : 'audio/mpeg' };
+      else throw new Error('Audio non più disponibile');
+    }
+    const end = it.min*60;
+    while (it.done < end) {
+      const to = Math.min(it.done + 600, end), n = Math.floor(it.done/600) + 1, tot = Math.ceil(end/600);
+      const label = `Parte ${n} di ${tot} · va avanti da sola`, t0 = Date.now();
+      status(label, it.done/end);
+      clearInterval(clockId);
+      clockId = setInterval(() => { if ($('msg').textContent.startsWith(label) && !$('msg').textContent.includes('Pausa')) $('msg').textContent = label + ' · ' + clock((Date.now()-t0)/1000); }, 1000);
+      it.segs.push(...await retry(() => block(it, source, it.done, to), label));
+      it.done = to; await save(it);
+      if (cur === it) renderDoc();
+    }
+    clearInterval(clockId);
+    status('Trascrizione completa. Controlla i [?], i nomi e le citazioni. (Tocca per chiudere)', 1);
+  } catch (e) { clearInterval(clockId); status('Mi sono fermato. ' + e.message + '\nLa parte già fatta è salvata. (Tocca per chiudere)'); }
+  it.running = false; await save(it);
+  busy = false; $('go').disabled = false; lock?.release().catch(() => {}); syncResume();
+}
+$('go').onclick = async () => {
+  if (busy) return status('C\'è già un lavoro in corso.');
+  if (!key()) { show('set'); return status('Inserisci la chiave Gemini, poi torna indietro.'); }
+  const min = Number($('min').value);
+  if (!pending) return; if (!min) return status('Scrivi la durata in minuti.');
+  const it = { id: 'x' + Date.now(), created: Date.now(), title: $('title').value.trim() || 'Senza titolo', min, done: 0, segs: [], folder: '', tags: [], fav: false,
+    yt: pending.yt || '', url: pending.url || '', name: pending.name || '', disp: $('disp').value,
+    opts: { mode: $('mode').value, lang1: $('lang1').value, langs: [...$('lang2').querySelectorAll('input:checked')].map(c => c.value), pron: $('pron').value, style: $('style').value, trans: $('trans').value } };
+  try { if (pending.blob) await put('a', it.id, pending.blob); await save(it); }
+  catch (e) { return status('Spazio insufficiente sul dispositivo: ' + e.message); }
+  pending = null; openItem(it); run(it);
+};
+
+// ---------- editor ----------
+const TERM = /\{\{([^|{}]*)\|([^{}]*)\}\}/g;
+const one = (he, tl, disp) => disp === 'he' ? he : disp === 'tl' ? tl : `${he} (${tl})`;
+const render = (text, disp) => text.replace(TERM, (m, he, tl) => one(he, tl, disp));
+// dopo una modifica manuale, conservo i termini rimasti invariati
+function remark(raw, edited, disp) {
+  let out = '', rest = edited;
+  for (const m of raw.matchAll(TERM)) {
+    const shown = one(m[1], m[2], disp), i = rest.indexOf(shown);
+    if (shown && i >= 0) { out += rest.slice(0,i) + m[0]; rest = rest.slice(i + shown.length); }
+  }
+  return out + rest;
+}
+let seek = () => {};
+async function openItem(it) {
+  show('editor'); cur = it;
+  $('etitle').value = it.title; $('efolder').value = it.folder; $('etags').value = it.tags.join(', ');
+  $('edisp').value = it.disp; $('efav').textContent = it.fav ? '★ Preferito' : '☆ Preferito';
+  syncResume();
+  renderDoc(); seek = () => {};
+  const box = $('player'); box.replaceChildren();
+  if (it.yt) {
+    const node = el('div'); node.id = 'yt'; box.append(node);
+    ytPlayer(node, it.yt).then(p => seek = s => p.seekTo(s, true)).catch(() => {});
+  } else {
+    const blob = await get('a', it.id); if (cur !== it) return;
+    const a = el('audio'); a.controls = true; a.src = blob ? URL.createObjectURL(blob) : it.url;
+    box.replaceChildren(a); seek = s => { a.currentTime = s; a.play(); };
+  }
+}
+function renderDoc() {
+  const d = $('doc'); d.replaceChildren();
+  for (const s of cur.segs) {
+    const it = cur;
+    if (s.section) d.append(el('h4', render(s.section, it.disp)));
+    const p = el('div', null, 'seg'), t = el('button', clock(s.t) + (s.speaker ? ' · ' + s.speaker : ''));
+    t.onclick = () => seek(s.t);
+    const x = el('div', render(s.text, it.disp), 'txt'); x.contentEditable = 'true'; x.dir = 'auto';
+    let timer;
+    x.oninput = () => { clearTimeout(timer); const raw = s.raw0 ?? s.text; timer = setTimeout(() => { s.text = remark(raw, x.innerText, it.disp); save(it); }, 400); };
+    x.onfocus = () => s.raw0 = s.text;
+    x.onblur = () => { clearTimeout(timer); s.text = remark(s.raw0 ?? s.text, x.innerText, it.disp); delete s.raw0; save(it); };
+    p.append(t, x); if (s.tr) p.append(el('div', render(s.tr, it.disp), 'tr')); d.append(p);
+  }
+  if (!cur.segs.length) d.append(el('p', 'La trascrizione comparirà qui.', 'mut'));
+}
+$('etitle').oninput = () => { cur.title = $('etitle').value; save(cur); };
+$('efolder').oninput = () => { cur.folder = $('efolder').value.split('/').map(x => x.trim()).filter(Boolean).join('/'); save(cur); };
+$('etags').oninput = () => { cur.tags = $('etags').value.split(',').map(x => x.trim()).filter(Boolean); save(cur); };
+$('efav').onclick = () => { cur.fav = !cur.fav; $('efav').textContent = cur.fav ? '★ Preferito' : '☆ Preferito'; save(cur); };
+$('edisp').onchange = () => { cur.disp = $('edisp').value; save(cur); renderDoc(); };
+$('edel').onclick = async () => {
+  if (busy) return status('Aspetta la fine del lavoro in corso.');
+  if (!confirm('Eliminare questa trascrizione e il suo audio?')) return;
+  await del('t', cur.id); await del('a', cur.id); items = items.filter(i => i !== cur); show('lib');
+};
+$('resume').onclick = () => { if (!key()) return status('Manca la chiave Gemini.'); run(cur); };
+$('dotrans').onclick = async () => {
+  const it = cur, lang = $('etrans').value;
+  if (busy) return status('C\'è già un lavoro in corso.');
+  if (!key()) return status('Manca la chiave Gemini.');
+  busy = true; $('dotrans').disabled = true;
+  try {
+    for (let i = 0; i < it.segs.length; i += 40) {
+      status('Traduco…', i/it.segs.length);
+      const part = it.segs.slice(i, i+40).map((s,n) => ({ n: String(n), text: render(s.text,'he') }));
+      const out = await retry(() => ask([{ text: `Traduci integralmente ogni elemento in ${lang}, senza riassumere. Mantieni n e i segni [?].\n${JSON.stringify(part)}` }], arr({ n:S, tr:S }, ['n','tr'])), 'Traduco…');
+      for (const o of out) if (it.segs[i + +o.n]) it.segs[i + +o.n].tr = o.tr;
+      await save(it); if (cur === it) renderDoc();
+    }
+    status('Traduzione pronta.', 1);
+  } catch (e) { status('Errore. ' + e.message); }
+  busy = false; $('dotrans').disabled = false;
+};
+
+// ---------- libreria ----------
+function card(it) {
+  const c = el('div', null, 'card item'), left = el('div');
+  left.append(el('b', (it.fav ? '★ ' : '') + it.title),
+    el('div', [new Date(it.created).toLocaleDateString('it-IT'), it.min + ' min', it.folder, ...it.tags.map(t => '#'+t), it.done < it.min*60 ? 'incompleta' : ''].filter(Boolean).join(' · '), 'mut'));
+  c.append(left, el('span','›')); c.onclick = () => openItem(it); return c;
+}
+const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f\u0591-\u05c7]/g,'').toLowerCase();
+const haystack = it => norm([it.title, it.folder, ...it.tags, ...it.segs.map(s => render(s.text,'he') + ' ' + render(s.text,'tl') + ' ' + s.tr)].join(' '));
+function renderLists() {
+  const all = [...items].sort((a,b) => b.created - a.created);
+  $('recent').replaceChildren(...(all.length ? all.slice(0,5).map(card) : [el('p','Ancora nessuna trascrizione.','mut')]));
+  const chosen = $('fold').value, folders = new Set();
+  for (const i of items) { const p = i.folder.split('/').filter(Boolean); p.forEach((_,n) => folders.add(p.slice(0,n+1).join('/'))); }
+  $('fold').replaceChildren(new Option('Tutte le cartelle',''), ...[...folders].sort().map(f => new Option(f)));
+  $('fold').value = folders.has(chosen) ? chosen : '';
+  const q = norm($('q').value.trim()), f = $('fold').value;
+  const list = all.filter(i => (!f || i.folder === f || i.folder.startsWith(f+'/')) && (!$('fav').checked || i.fav) && (!q || haystack(i).includes(q)));
+  $('list').replaceChildren(...(list.length ? list.map(card) : [el('p','Nessun risultato.','mut')]));
+}
+$('q').oninput = $('fold').onchange = $('fav').onchange = renderLists;
+
+// ---------- esportazione ----------
+function download(data, name, type) {
+  const a = el('a'); a.href = URL.createObjectURL(new Blob([data], { type })); a.download = name.replace(/[^\p{L}\p{N} ._-]/gu,' ');
+  document.body.append(a); a.click(); a.remove();
+}
+function lines(it, md) {
+  const out = [md ? '# ' + it.title : it.title];
+  for (const s of it.segs) {
+    if (s.section) out.push((md ? '## ' : '') + render(s.section, it.disp));
+    const head = [$('xt').checked ? `[${clock(s.t)}]` : '', $('xs').checked && s.speaker ? s.speaker + ':' : ''].filter(Boolean).join(' ');
+    out.push((head ? head + ' ' : '') + render(s.text, it.disp));
+    if ($('xr').checked && s.tr) out.push((md ? '> ' : '') + render(s.tr, it.disp));
+  }
+  return out;
+}
+function srt(it) {
+  const ts = x => { const ms = Math.round(x*1000); return new Date(ms).toISOString().slice(11,23).replace('.',','); };
+  return it.segs.map((s,i) => {
+    const next = it.segs[i+1]?.t ?? Math.min(s.t+6, it.min*60), end = Math.max(s.t+1, next);
+    return `${i+1}\n${ts(s.t)} --> ${ts(end)}\n${$('xs').checked && s.speaker ? s.speaker + ': ' : ''}${render(s.text, it.disp)}${$('xr').checked && s.tr ? '\n' + render(s.tr, it.disp) : ''}\n`;
+  }).join('\n');
+}
+const crcTable = Array.from({length:256}, (_,n) => { for (let k=0;k<8;k++) n = n&1 ? 0xedb88320 ^ (n>>>1) : n>>>1; return n>>>0; });
+const crc = b => { let c = ~0; for (const x of b) c = crcTable[(c^x)&255] ^ (c>>>8); return (~c)>>>0; };
+function zip(files) {
+  const parts = [], central = []; let offset = 0;
+  const bin = (...f) => { const a = []; for (const [v,n] of f) for (let i=0;i<n;i++) a.push((v>>>(8*i))&255); return new Uint8Array(a); };
+  for (const [name, text] of files) {
+    const n = new TextEncoder().encode(name), d = new TextEncoder().encode(text);
+    const meta = [[20,2],[0x800,2],[0,2],[0,2],[33,2],[crc(d),4],[d.length,4],[d.length,4],[n.length,2],[0,2]];
+    const local = bin([0x04034b50,4], ...meta);
+    central.push(bin([0x02014b50,4],[20,2], ...meta, [0,2],[0,2],[0,2],[0,4],[offset,4]), n);
+    parts.push(local, n, d); offset += local.length + n.length + d.length;
+  }
+  const size = central.reduce((a,b) => a + b.length, 0);
+  return new Blob([...parts, ...central, bin([0x06054b50,4],[0,2],[0,2],[files.length,2],[files.length,2],[size,4],[offset,4],[0,2])]);
+}
+function docx(it) {
+  const esc = s => s.replace(/[<>&]/g, c => ({'<':'&lt;','>':'&gt;','&':'&amp;'}[c])).replace(/[\x00-\x08\x0b-\x1f]/g,'');
+  const body = lines(it).map(l => {
+    const rtl = /^[^A-Za-z\u0590-\u05ff]*[\u0590-\u05ff]/.test(l.replace(/^\[[\d:]+\]\s*/,''));
+    return `<w:p><w:pPr>${rtl ? '<w:bidi/>' : ''}</w:pPr><w:r><w:t xml:space="preserve">${esc(l)}</w:t></w:r></w:p>`;
+  }).join('');
+  const x = '<?xml version="1.0" encoding="UTF-8"?>';
+  return zip([
+    ['[Content_Types].xml', x+'<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>'],
+    ['_rels/.rels', x+'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="r1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'],
+    ['word/document.xml', x+`<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}</w:body></w:document>`]
+  ]);
+}
+document.querySelectorAll('[data-x]').forEach(b => b.onclick = () => {
+  const it = cur, k = b.dataset.x;
+  if (k === 'txt') download(lines(it).join('\n\n'), it.title+'.txt', 'text/plain;charset=utf-8');
+  if (k === 'md') download(lines(it,true).join('\n\n'), it.title+'.md', 'text/markdown;charset=utf-8');
+  if (k === 'srt') download(srt(it), it.title+'.srt', 'application/x-subrip');
+  if (k === 'docx') download(docx(it), it.title+'.docx', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+  if (k === 'pdf') { $('print').replaceChildren(...lines(it).map(l => { const p = el('p', l); p.dir = 'auto'; return p; })); window.print(); }
+});
+$('copy').onclick = () => navigator.clipboard.writeText(lines(cur).join('\n\n')).then(() => status('Copiato. (Tocca per chiudere)'), () => status('Copia non riuscita.'));
+$('backup').onclick = () => download(JSON.stringify(items), 'libreria-trascrittore.json', 'application/json');
+$('restore').onchange = async () => {
+  try {
+    const list = JSON.parse(await $('restore').files[0].text());
+    for (const i of list) {
+      if (!i.id || !Array.isArray(i.segs) || !Array.isArray(i.tags)) throw new Error();
+      if (!items.some(x => x.id === i.id)) await save(i);
+    }
+    status('Libreria importata.');
+  } catch (e) { status('File non valido.'); }
+};
+
+openDB().then(async d => {
+  db = d;
+  if (db) items = await tx('t','readonly',o => o.getAll());
+  navigator.storage?.persist?.();
+  show('home');
+  const left = items.find(i => i.running && i.done < i.min*60);
+  if (left && key()) { openItem(left); run(left); }
+  if (!db) status('Questo browser non permette di salvare: la libreria sparirà alla chiusura.');
+});
+</script>
+</body>
+</html>
