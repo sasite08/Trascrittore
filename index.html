@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trascrittore</title>
+<style>
+:root{color-scheme:light dark}
+body{font:16px/1.5 -apple-system,system-ui,sans-serif;max-width:640px;margin:0 auto;padding:16px}
+h1{font-size:1.4rem;margin:0 0 8px}h2{font-size:1rem;margin:22px 0 6px}
+input,select,button,textarea{font:inherit;font-size:16px;box-sizing:border-box;width:100%;padding:10px;margin:4px 0;border-radius:8px;border:1px solid #8888}
+button{background:#2563eb;color:#fff;border:0;font-weight:600}
+button.sec{background:#6b7280}button:disabled{opacity:.5}
+textarea{min-height:260px;unicode-bidi:plaintext}
+small{opacity:.75;display:block}#stato{font-weight:600;margin:10px 0;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<h1>Trascrittore</h1>
+
+<h2>Chiave Gemini</h2>
+<input id="key" type="password" placeholder="Incolla la tua chiave API" autocomplete="off">
+<small>Si crea gratis su <a href="https://aistudio.google.com/apikey" target="_blank">aistudio.google.com/apikey</a>. Resta salvata solo in questo browser.</small>
+<input id="model" value="gemini-3.8-flash" aria-label="Modello">
+
+<h2>Sorgente (scegline una)</h2>
+<input id="link" type="url" placeholder="Link YouTube oppure link diretto a un MP3">
+<input id="file" type="file" accept="audio/*,video/*">
+<button id="rec" class="sec">● Registra</button>
+<a id="recsave" hidden>Salva la registrazione</a>
+
+<h2>Durata in minuti</h2>
+<input id="min" type="number" inputmode="numeric" min="1" placeholder="Obbligatoria per YouTube">
+
+<button id="go">Trascrivi</button>
+<div id="stato" role="status"></div>
+
+<h2>Trascrizione (lingua parlata)</h2>
+<textarea id="out" placeholder="Qui compare il testo. Puoi anche incollarne uno e traslitterarlo."></textarea>
+<button id="copy1" class="sec">Copia</button>
+<button id="save1" class="sec">Salva .txt</button>
+<button id="trans">Traslittera in lettere latine</button>
+
+<h2>Traslitterazione</h2>
+<textarea id="out2"></textarea>
+<button id="copy2" class="sec">Copia</button>
+<button id="save2" class="sec">Salva .txt</button>
+
+<script>
+const $ = id => document.getElementById(id);
+const API = 'https://generativelanguage.googleapis.com';
+const BLOCK = 10; // minuti per blocco
+let recorded = null, recorder = null, wake = null;
+
+try { $('key').value = localStorage.getItem('gkey') || ''; } catch (e) {}
+$('key').onchange = () => { try { localStorage.setItem('gkey', $('key').value.trim()); } catch (e) {} };
+
+const stato = t => $('stato').textContent = t;
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const clock = s => Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+const headers = extra => Object.assign({ 'x-goog-api-key': $('key').value.trim() }, extra);
+
+async function ask(parts) {
+  const model = encodeURIComponent($('model').value.trim());
+  for (let attempt = 1; ; attempt++) {
+    const r = await fetch(`${API}/v1beta/models/${model}:generateContent`, {
+      method: 'POST',
+      headers: headers({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ contents: [{ parts }] })
+    });
+    if ((r.status === 429 || r.status >= 500) && attempt < 4) {
+      const prima = $('stato').textContent;
+      stato(prima + '\nLimite o server occupato: riprovo tra un minuto…');
+      await sleep(65000);
+      stato(prima);
+      continue;
+    }
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(`${r.status}: ${j.error?.message || 'errore'}`);
+    const c = j.candidates?.[0];
+    const text = (c?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('').trim();
+    if (!text) throw new Error('Nessun testo ricevuto (' + (c?.finishReason || j.promptFeedback?.blockReason || '?') + ')');
+    return c.finishReason === 'MAX_TOKENS' ? text + '\n[ATTENZIONE: blocco troncato]' : text;
+  }
+}
+
+function mimeOf(f) {
+  const ext = (f.name || '').split('.').pop().toLowerCase();
+  const map = { mp3: 'audio/mpeg', m4a: 'audio/mp4', wav: 'audio/wav', aac: 'audio/aac', ogg: 'audio/ogg', flac: 'audio/flac', mp4: 'video/mp4', mov: 'video/mov', webm: 'video/webm' };
+  const t = (f.type || '').split(';')[0];
+  if (map[ext] && !(t.startsWith('audio/') && ext === 'webm')) return map[ext];
+  return t || 'audio/mp4';
+}
+
+async function upload(f) {
+  const mime = mimeOf(f);
+  stato('Carico il file…');
+  const start = await fetch(`${API}/upload/v1beta/files`, {
+    method: 'POST',
+    headers: headers({
+      'X-Goog-Upload-Protocol': 'resumable', 'X-Goog-Upload-Command': 'start',
+      'X-Goog-Upload-Header-Content-Length': f.size, 'X-Goog-Upload-Header-Content-Type': mime,
+      'Content-Type': 'application/json'
+    }),
+    body: JSON.stringify({ file: { display_name: 'audio' } })
+  });
+  const url = start.headers.get('x-goog-upload-url');
+  if (!url) throw new Error('Caricamento rifiutato (' + start.status + '). Controlla la chiave.');
+  const done = await fetch(url, { method: 'POST', headers: { 'X-Goog-Upload-Offset': '0', 'X-Goog-Upload-Command': 'upload, finalize' }, body: f });
+  let file = (await done.json()).file;
+  if (!file) throw new Error('Caricamento fallito');
+  while (file.state === 'PROCESSING') {
+    stato('Google sta elaborando il file…');
+    await sleep(4000);
+    file = await (await fetch(`${API}/v1beta/${file.name}`, { headers: headers() })).json();
+  }
+  if (file.state === 'FAILED') throw new Error('Formato non leggibile');
+  return { file_uri: file.uri, mime_type: mime };
+}
+
+const youtubeId = u => (u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|live\/|embed\/))([\w-]{11})/) || [])[1];
+
+function duration(src) {
+  return new Promise(res => {
+    const a = document.createElement('video');
+    const done = v => res(Number.isFinite(v) && v > 0 ? Math.ceil(v / 60) : 0);
+    a.preload = 'metadata';
+    a.onloadedmetadata = () => done(a.duration);
+    a.onerror = () => done(0);
+    setTimeout(() => done(0), 8000);
+    a.src = src;
+  });
+}
+
+$('file').onchange = async () => {
+  const f = $('file').files[0];
+  if (!f) return;
+  recorded = null; $('link').value = ''; $('min').value = '';
+  const u = URL.createObjectURL(f);
+  $('min').value = (await duration(u)) || '';
+  URL.revokeObjectURL(u);
+};
+$('link').oninput = () => { recorded = null; $('file').value = ''; $('min').value = ''; };
+
+let recStart = 0;
+$('rec').onclick = async () => {
+  if (recorder?.state === 'recording') return recorder.stop();
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const chunks = [];
+    recorder = new MediaRecorder(stream);
+    recorder.ondataavailable = e => chunks.push(e.data);
+    recorder.onstop = () => {
+      stream.getTracks().forEach(t => t.stop());
+      wake?.release().catch(() => {});
+      const type = recorder.mimeType.split(';')[0] || 'audio/mp4';
+      const ext = type.includes('webm') ? 'webm' : 'm4a';
+      recorded = new File(chunks, 'registrazione.' + ext, { type });
+      $('min').value = Math.max(1, Math.ceil((Date.now() - recStart) / 60000));
+      $('recsave').href = URL.createObjectURL(recorded);
+      $('recsave').download = recorded.name;
+      $('recsave').hidden = false;
+      $('rec').textContent = '● Registra';
+      $('go').disabled = false;
+      stato('Registrazione pronta: premi Trascrivi.');
+    };
+    recorder.start(1000);
+    recStart = Date.now();
+    $('link').value = ''; $('file').value = ''; $('go').disabled = true;
+    $('rec').textContent = '■ Ferma';
+    stato('Registro… tieni lo schermo acceso e non cambiare app.');
+    wake = await navigator.wakeLock?.request('screen').catch(() => null);
+  } catch (e) { stato('Microfono non disponibile: ' + e.message); }
+};
+
+$('go').onclick = async () => {
+  const link = $('link').value.trim();
+  const f = recorded || $('file').files[0];
+  if (!$('key').value.trim()) return stato('Manca la chiave Gemini.');
+  if (!link && !f) return stato('Scegli un link, un file o registra.');
+  const yt = youtubeId(link);
+  const mp3 = /^https:\/\/\S+\.(mp3|m4a)(\?\S*)?$/i.test(link);
+  if (link && !yt && !mp3) return stato('Questo è il link di una pagina, non dell\'audio. Per YUTorah o TorahAnytime copia il link diretto all\'MP3, oppure scarica il file e caricalo qui sopra.');
+  let min = Number($('min').value);
+  $('go').disabled = true;
+  try {
+    if (!min && mp3) { min = await duration(link); $('min').value = min || ''; }
+    if (!min) throw new Error('Scrivi la durata in minuti.');
+    let source = null;
+    if (!yt) source = f && !link ? await upload(f)
+      : { file_uri: link, mime_type: /\.m4a/i.test(link) ? 'audio/mp4' : 'audio/mpeg' };
+    $('out').value = ''; $('out2').value = '';
+    const total = Math.ceil(min / BLOCK);
+    for (let i = 0; i < total; i++) {
+      const from = i * BLOCK * 60, to = Math.min((i + 1) * BLOCK, min) * 60;
+      stato(`Trascrivo il blocco ${i + 1} di ${total}…`);
+      const media = yt
+        ? { file_data: { file_uri: 'https://www.youtube.com/watch?v=' + yt }, video_metadata: { start_offset: from + 's', end_offset: to + 's' } }
+        : { file_data: source };
+      const range = yt ? '' : `Trascrivi SOLO il tratto da ${clock(from)} a ${i === total - 1 ? 'la fine' : clock(to)}. `;
+      const text = await ask([media, { text:
+        range + 'Fai una trascrizione fedele, parola per parola, di ciò che viene detto. Non riassumere, non tradurre, non aggiungere commenti. ' +
+        'Scrivi ogni parola nella sua lingua: ebraico e aramaico in lettere ebraiche (senza nikud), inglese in inglese, italiano in italiano, anche se si alternano nella stessa frase. ' +
+        'Non completare citazioni a memoria: scrivi solo ciò che senti. Dove non capisci scrivi [?]. Dividi in brevi paragrafi.' }]);
+      $('out').value += `[${clock(from)}]\n${text}\n\n`;
+    }
+    stato('Fatto. Controlla i [?], i nomi e le citazioni.');
+  } catch (e) { stato('Errore. ' + e.message + ($('out').value ? '\nI blocchi già fatti restano qui sotto.' : '')); }
+  $('go').disabled = false;
+};
+
+$('trans').onclick = async () => {
+  const blocks = $('out').value.split(/\n(?=\[\d+:\d\d\]\n)/).filter(b => b.trim());
+  if (!blocks.length) return stato('Non c\'è testo da traslitterare.');
+  if (!$('key').value.trim()) return stato('Manca la chiave Gemini.');
+  $('trans').disabled = true; $('out2').value = '';
+  try {
+    for (let i = 0; i < blocks.length; i++) {
+      stato(`Traslittero il blocco ${i + 1} di ${blocks.length}…`);
+      $('out2').value += await ask([{ text:
+        'Riscrivi il testo qui sotto traslitterando in lettere latine tutte le parole in ebraico e aramaico, secondo la pronuncia israeliana (sefardita). ' +
+        'Non tradurre. Lascia invariati inglese, italiano, orari e segni [?]. Restituisci solo il testo.\n\n' + blocks[i] }]) + '\n\n';
+    }
+    stato('Traslitterazione pronta.');
+  } catch (e) { stato('Errore. ' + e.message); }
+  $('trans').disabled = false;
+};
+
+for (const [n, id] of [[1, 'out'], [2, 'out2']]) {
+  $('copy' + n).onclick = () => navigator.clipboard.writeText($(id).value).then(() => stato('Copiato.'), () => stato('Copia non riuscita: seleziona il testo.'));
+  $('save' + n).onclick = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([$(id).value], { type: 'text/plain;charset=utf-8' }));
+    a.download = n === 1 ? 'trascrizione.txt' : 'traslitterazione.txt';
+    a.click();
+  };
+}
+</script>
+</body>
+</html>
